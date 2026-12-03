@@ -31,6 +31,10 @@ def env(name: str, default: str = "") -> str:
 SOURCE_PROVIDER = env("SOURCE_PROVIDER", "keenable")
 EMBEDDING_BACKEND = env("EMBEDDING_BACKEND", "gemini")
 CLAUDE_MODEL = env("CLAUDE_MODEL", "claude-opus-5-5")
+# Send the "find all posts related to this idea" prompt as Keenable's search objective
+SEARCH_OBJECTIVE = env("SEARCH_OBJECTIVE", "1") == "1"
+# Fetch every result with the column-spec prompt (body, engagement, date, location)
+EXTRACT_PAGES = env("EXTRACT_PAGES", "1") == "1"
 USER_AGENT = "candorr/0.1 (hackathon prototype)"
 # Platforms Keenable doesn't index well; excluded from searches.
 EXCLUDE_DOMAINS = ["reddit.com", "facebook.com", "linkedin.com"]

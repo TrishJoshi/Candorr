@@ -57,7 +57,9 @@ class ContextDevSource:
                             query=q.query, lens=q.lens, entity=q.entity, provider=self.name))
         return docs
 
-    def fetch(self, urls: list[str]) -> dict[str, str]:
+    def fetch(self, urls: list[str], prompt: str | None = None) -> dict[str, str]:
+        if prompt:
+            return {}  # no server-side extraction prompt; enrichment is skipped on this provider
         out: dict[str, str] = {}
         for u in urls:
             try:

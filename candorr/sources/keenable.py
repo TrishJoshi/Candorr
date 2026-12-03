@@ -63,6 +63,8 @@ class KeenableSource:
             body["mode"] = "realtime"
         elif q.platform == "instagram":
             body["site"] = "instagram.com"
+        if q.objective:
+            body["objective"] = q.objective
         try:
             data = self._post("/search", body)
         except httpx.HTTPError as e:
@@ -75,15 +77,22 @@ class KeenableSource:
             for r in data.get("results", []) if r.get("url")
         ]
 
-    def fetch(self, urls: list[str]) -> dict[str, str]:
+    def fetch(self, urls: list[str], prompt: str | None = None) -> dict[str, str]:
+        """Page content per URL; with ``prompt``, Keenable extracts per that instruction."""
         out: dict[str, str] = {}
         for i in range(0, len(urls), 10):
+            content = {"max_chars": 4000 if prompt else 12000}
+            if prompt:
+                content["prompt"] = prompt
             try:
-                data = self._post("/fetch", {"urls": urls[i:i + 10], "content": {"max_chars": 12000}})
+                data = self._post("/fetch", {"urls": urls[i:i + 10], "content": content})
             except httpx.HTTPError as e:
                 logger.warning("Keenable fetch failed: %s", e)
                 continue
-            for r in data.get("results", []):
+            batch, res = urls[i:i + 10], data.get("results", [])
+            # Keenable normalises URLs (e.g. adds www.), so map back by position when possible
+            keys = batch if len(res) == len(batch) else [r.get("url") for r in res]
+            for u, r in zip(keys, res):
                 if r.get("content") and not r.get("error"):
-                    out[r["url"]] = r["content"]
+                    out[u] = r["content"]
         return out

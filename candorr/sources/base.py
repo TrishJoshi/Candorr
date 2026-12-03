@@ -26,6 +26,7 @@ class Query(BaseModel):
     lens: Lens
     entity: str          # the company / technology this query is about
     platform: str = "web"  # web | x | instagram (search variant)
+    objective: str | None = None  # natural-language intent sent alongside the keywords
 
 
 class Doc(BaseModel):
@@ -37,6 +38,15 @@ class Doc(BaseModel):
     lens: Lens = "tech"
     entity: str = ""
     provider: str = ""
+    # Filled by per-page extraction (candorr.enrich); None = not extracted
+    body: str | None = None
+    engagement: dict[str, int | None] | None = None   # likes/comments/views/shares
+    location: str | None = None
+    extracted_platform: str | None = None
+
+    @property
+    def engagement_total(self) -> int:
+        return sum(v for v in (self.engagement or {}).values() if isinstance(v, int))
 
     @property
     def domain(self) -> str:
@@ -67,4 +77,4 @@ class Source(Protocol):
     name: str
 
     def search(self, q: Query, n: int = 30) -> list[Doc]: ...
-    def fetch(self, urls: list[str]) -> dict[str, str]: ...
+    def fetch(self, urls: list[str], prompt: str | None = None) -> dict[str, str]: ...
