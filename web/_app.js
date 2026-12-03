@@ -14,7 +14,16 @@ const noIds=s=>String(s??'').replace(/\b[Nn]arratives? \d+(?:\s*(?:,|and|&)\s*\d
 const fdate=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':MO[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()};
 const alpha=(hex,a)=>{const h=hex.replace('#','');return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
 const api=async(path,opt)=>{const r=await fetch(path,opt);if(!r.ok){let m=r.status+'';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}return r.json()};
-const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+const PKEY='candor-pro';
+const proTok=()=>{try{return localStorage.getItem(PKEY)||''}catch(e){return''}};
+const authH=()=>proTok()?{'X-Candor-Pro':proTok()}:{};
+const post=(path,body)=>api(path,{method:'POST',headers:{'Content-Type':'application/json',...authH()},body:JSON.stringify(body||{})});
+let PLAN={tier:'free',limits:{queries:15,insights:3},tiers:{free:{queries:15,insights:3},pro:{queries:40,insights:10}},price_cents:1900};
+async function loadPlan(){try{PLAN=await api('/api/pro',{headers:authH()})}catch(e){}renderPlan()}
+const price=()=>'$'+(PLAN.price_cents/100).toFixed(PLAN.price_cents%100?2:0)+'/mo';
+function renderPlan(){const t=PLAN.tiers,el=$('#plan');if(!el)return;
+  el.innerHTML=PLAN.tier==='pro'?`<span class="pro">Pro</span> ${t.pro.queries} search prompts · up to ${t.pro.insights} insights per report`
+   :`Free: ${t.free.queries} search prompts · ${t.free.insights} insights per report · <a href="/api/pro/checkout">Upgrade to Pro for ${t.pro.queries} prompts and up to ${t.pro.insights} insights (${price()} via CREEM)</a>`}
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 
 /* ================= platforms ================= */
@@ -150,7 +159,7 @@ $('#fbar').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const x
 
 function renderHead(){
   const r=S.data.rep,c=r.company,st=r.stats;
-  $('#who').textContent=c.mode==='topic'?'Topic: '+c.name:c.name+(c.site?' · '+c.site:'');
+  $('#who').innerHTML=(r.tier==='pro'?'<span class="pro">Pro</span> ':'')+esc(c.mode==='topic'?'Topic: '+c.name:c.name+(c.site?' · '+c.site:''));
   $('#src').innerHTML=(c.mode==='topic'?'Topic':'Startup')+`: <b>${esc(c.name)}</b>`+(c.competitors?.length?` · vs ${esc(c.competitors.join(', '))}`:'')+` · ${fmt(st.mentions)} sources, ${st.narratives} narratives`;
   const bp=noIds(r.big_picture||''),m=bp.match(/^(.+?[.!?])\s+(.*)$/s);
   if(m){$('#finding').textContent=m[1];$('#bp').textContent=m[2]}
@@ -162,9 +171,12 @@ function renderInsights(){
   const ins=S.data.rep.insights||[],nar=S.data.nar;
   $('#ins').innerHTML=ins.map(o=>`<article class="insc"><div class="tg"><span class="ty">${esc(o.kind)}</span><span>${esc(o.confidence)} confidence</span></div>
     <b>${esc(noIds(o.title))}</b><p title="Click to expand">${esc(noIds(o.detail))}</p>
-    <div class="ev">${o.narrative_ids.filter(i=>nar[i]).slice(0,3).map(i=>`<button data-n="${i}" title="Show this narrative">${esc(nar[i].label)}</button>`).join('')}</div></article>`).join('');
+    <div class="ev">${o.narrative_ids.filter(i=>nar[i]).slice(0,3).map(i=>`<button data-n="${i}" title="Show this narrative">${esc(nar[i].label)}</button>`).join('')}</div></article>`).join('')+upsell();
 }
-$('#ins').onclick=e=>{const n=e.target.closest('[data-n]');if(n)return focusNarrative(+n.dataset.n);const p=e.target.closest('.insc p');if(p)p.classList.toggle('open')};
+function upsell(){const r=S.data.rep,t=PLAN.tiers;if(r.tier==='pro')return'';
+  if(PLAN.tier==='pro')return`<article class="insc up"><div class="tg"><span class="ty">Pro</span></div><b>This report was made on the free plan</b><p>Run it again as Pro for ${t.pro.queries} search prompts and up to ${t.pro.insights} insights.</p><div><button class="go" data-rerun>Re-run as Pro</button></div></article>`;
+  return`<article class="insc up"><div class="tg"><span class="ty">Pro</span><span>${price()} · CREEM</span></div><b>Get up to ${t.pro.insights} insights from ${t.pro.queries} search prompts</b><p>This free report used ${t.free.queries} search prompts and shows ${t.free.insights} insights. Pro applies to every report you run after upgrading.</p><div><a class="go" href="/api/pro/checkout">Upgrade with CREEM</a></div></article>`}
+$('#ins').onclick=e=>{if(e.target.closest('[data-rerun]')){const c=S.data.rep.company;history.replaceState(null,'','/#search');route();return start(c)}const n=e.target.closest('[data-n]');if(n)return focusNarrative(+n.dataset.n);const p=e.target.closest('.insc p');if(p)p.classList.toggle('open')};
 
 function renderKPIs(){
   const i0=F0(),i1=F1(),L=i1-i0+1,ks=nSet(),p=PF();
@@ -284,6 +296,10 @@ new MutationObserver(()=>{C=css();if(!$('#v-results').hidden)renderAll()}).obser
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{C=css();if(!$('#v-results').hidden)renderAll()});
 if(document.fonts)document.fonts.ready.then(()=>{if(!$('#v-results').hidden)renderAll()});
 setMode('startup');
+{const u=new URLSearchParams(location.search),pt=u.get('pro');
+ if(pt){if(pt!=='failed'){try{localStorage.setItem(PKEY,pt)}catch(e){}setTimeout(()=>toast('Payment confirmed with CREEM. Your next reports use Pro.'),400)}else setTimeout(()=>toast('Payment not completed.'),400);
+  history.replaceState(null,'','/'+location.hash)}}
+loadPlan();
 {const u=new URLSearchParams(location.search),id=u.get('report');
  if(id)openReport(id);else route()}
 }
