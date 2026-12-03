@@ -5,7 +5,7 @@
   <div class="wrap">
     <div class="hero">
       <h1 id="h1">Know what the market is saying about you</h1>
-      <p id="lede">Paste your startup's website. Candor reads X, Instagram, news and blogs about you, your competitors and your tech. It groups what people say into narratives and turns them into decisions you can test with real payments.</p>
+      <p id="lede">Paste your startup's website. Candor reads X, Instagram, news and blogs about you, your competitors and your tech. It groups what people say into narratives and explains what they mean for you.</p>
       <div class="seg modes" id="mode" role="group" aria-label="Mode"><button data-v="startup">My startup</button><button data-v="topic">Any topic</button></div>
       <form id="sform" class="sbox" autocomplete="off">
         <input id="q" type="text" placeholder="yourstartup.com or startup name" aria-label="Startup website or name" maxlength="300">
@@ -25,7 +25,7 @@
       <div class="err" id="err"></div>
     </div>
   </div>
-  <div class="foot sample">Sources via Keenable · Analysis by Claude · Payments by CREEM (test mode)</div>
+  <div class="foot sample">Sources via Keenable · Narratives by our clustering engine · Insights by Claude</div>
 </section>
 
 <!-- ============ SCREEN 2: RESULTS ============ -->
@@ -41,54 +41,29 @@
   </header>
   <main class="wrap">
     <div class="headline"><p class="src" id="src"></p><h2 id="finding"></h2><p class="bp" id="bp"></p></div>
-
-    <h2 class="sec">Opportunities</h2>
-    <p class="sub" style="color:var(--ink2);font-size:14px;margin:2px 0 0">Each opportunity is backed by narratives. Click Validate to sell a test pre-order through CREEM and see if people will pay before you build.</p>
-    <div class="opps" id="opps"></div>
-
+    <div class="ins" id="ins"></div>
     <div class="kpis" id="kpis"></div>
 
     <div class="grid">
       <div class="card c8">
-        <div class="ch"><div><h3>Narrative growth over time</h3><p class="sub" id="gsub"></p></div>
+        <div class="ch"><div><h3>Narrative growth over time</h3><p class="sub" id="gsub">Drag across the chart to filter dates. Click a legend item to drill into a narrative.</p></div>
           <div class="seg" id="gmode" role="group" aria-label="Growth mode"></div></div>
-        <div class="fig" id="gfig"><canvas id="gc" aria-label="Line chart of sources over time per topic"></canvas></div>
+        <div class="fig" id="gfig"><canvas id="gc" aria-label="Line chart of sources over time per narrative"></canvas></div>
         <div class="legend" id="glg"></div>
       </div>
       <div class="card c4" id="npanel"></div>
     </div>
 
     <div class="grid">
-      <div class="card c6">
-        <h3>Narrative map</h3><p class="sub">Each dot is one source, placed by meaning. Bigger dots are newer. Click a dot to find it in the references.</p>
-        <div class="fig"><canvas id="mc" aria-label="Scatter map of sources by meaning"></canvas></div>
-        <div class="mapc"><button class="ib" id="play">▶ Play</button><input type="range" id="slider" min="0" max="1" value="1" aria-label="Show sources up to date"><span id="sdate" class="nw"></span></div>
-      </div>
-      <div class="card c6">
-        <h3>Where the conversation happens</h3><p class="sub">Share of sources by platform. Click a platform to filter by it.</p>
-        <div class="pb" id="pbars"></div>
-        <h3 style="margin-top:18px">Whose story is it</h3><p class="sub">Sources about you, your competitors and the wider market.</p>
-        <div class="pb" id="lbars"></div>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card c12">
-        <h3>Topic × platform</h3><p class="sub">Where each topic lives, as a % of that topic's sources. Click a cell to filter by both.</p>
-        <div class="scroll"><table class="mx" id="mx"></table></div>
-      </div>
-    </div>
-
-    <div class="grid">
       <div class="card c12" id="refs">
-        <div class="ch"><div><h3>References</h3><p class="sub">Every post and article behind these numbers.</p></div><span class="cnt" id="rcnt"></span></div>
+        <div class="ch"><div><h3 style="margin-bottom:10px">References</h3></div><span class="cnt" id="rcnt"></span></div>
         <div class="rtools">
-          <input id="rq" type="search" placeholder="Search text, titles, sites…" aria-label="Search references">
-          <details class="dd" id="rnd"><summary id="rns">All topics</summary><div class="ddm" id="rn" role="group" aria-label="Topic filter"></div></details>
+          <input id="rq" type="search" placeholder="Search titles, authors, outlets…" aria-label="Search references">
+          <details class="dd" id="rnd"><summary id="rns">All narratives</summary><div class="ddm" id="rn" role="group" aria-label="Narrative filter"></div></details>
           <details class="dd" id="rpd"><summary id="rps">All platforms</summary><div class="ddm" id="rp" role="group" aria-label="Platform filter"></div></details>
-          <select id="rs" aria-label="Sort"><option value="new">Newest</option><option value="old">Oldest</option></select>
+          <select id="rs" aria-label="Sort"><option value="eng">Most engagement</option><option value="new">Newest</option><option value="old">Oldest</option></select>
         </div>
-        <table class="rtab"><thead><tr><th>Source</th><th>Post / article</th><th>Narrative</th><th>About</th><th>Date</th></tr></thead><tbody id="rb"></tbody></table>
+        <table class="rtab"><thead><tr><th>Source</th><th>Title</th><th>Narrative</th><th>Date</th><th class="num">Engagement</th></tr></thead><tbody id="rb"></tbody></table>
         <button class="ib more" id="rmore">Show 25 more</button>
       </div>
     </div>
