@@ -10,13 +10,12 @@ import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from candorr import config, creem
+from candorr import config
 from candorr.analyze import run
 from candorr.queries import Profile, infer_profile
 
@@ -87,61 +86,6 @@ def profile(body: _Infer) -> dict:
     if not body.input.strip():
         raise HTTPException(400, "empty input")
     return infer_profile(body.input).model_dump()
-
-
-def _opp(rid: str, oid: int) -> dict:
-    rep = report(rid)
-    for o in rep.get("opportunities", []):
-        if o["id"] == oid:
-            return o
-    raise HTTPException(404, "unknown opportunity")
-
-
-@app.post("/api/reports/{rid}/opportunities/{oid}/validate")
-def validate(rid: str, oid: int, request: Request) -> dict:
-    """Create the CREEM sandbox product for this opportunity; returns a shareable pre-order link."""
-    o = _opp(rid, oid)
-    try:
-        pid = creem.ensure_product(rid, o)
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(502, f"CREEM: {e}")
-    link = str(request.url_for("checkout", rid=rid, oid=oid))
-    return {"product_id": pid, "share_url": link, "paid": creem.validation_status(rid).get(oid, {}).get("paid", 0)}
-
-
-@app.get("/api/reports/{rid}/opportunities/{oid}/checkout", name="checkout")
-def checkout(rid: str, oid: int, request: Request):
-    """Shareable link: each visit opens a fresh CREEM checkout for the smoke-test product."""
-    o = _opp(rid, oid)
-    back = str(request.url_for("creem_return")) + f"?rid={rid}&oid={oid}"
-    try:
-        c = creem.create_checkout(rid, o, back)
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(502, f"CREEM: {e}")
-    return RedirectResponse(c["checkout_url"], status_code=303)
-
-
-@app.get("/api/creem/return", name="creem_return")
-def creem_return(rid: str, oid: int, checkout_id: str | None = None):
-    """CREEM redirects buyers here; the checkout is re-fetched from CREEM before it counts."""
-    ok = "0"
-    if checkout_id:
-        meta = creem.verify_checkout(checkout_id) or {}
-        ok = "1" if meta.get("status") == "completed" else "0"
-    return RedirectResponse(f"/?paid={ok}&report={rid}&opp={oid}#results", status_code=303)
-
-
-@app.post("/api/creem/webhook")
-async def creem_webhook(request: Request) -> dict:
-    raw = await request.body()
-    if not creem.handle_webhook(raw, request.headers.get("creem-signature")):
-        raise HTTPException(401, "bad signature")
-    return {"ok": True}
-
-
-@app.get("/api/reports/{rid}/validation")
-def validation(rid: str) -> dict:
-    return {str(k): v for k, v in creem.validation_status(rid).items()}
 
 
 @app.get("/api/health")

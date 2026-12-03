@@ -20,6 +20,8 @@ def main() -> None:
     ap.add_argument("--id", default=None, help="report id (reuses cached steps)")
     ap.add_argument("--provider", default=None, help="keenable | contextdev")
     ap.add_argument("--queries", type=int, default=30)
+    ap.add_argument("--no-objective", action="store_true", help="plain keyword search (old pipeline)")
+    ap.add_argument("--no-extract", action="store_true", help="use search snippets, skip page extraction")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     for _n in ("httpx", "httpx2"):
@@ -27,12 +29,13 @@ def main() -> None:
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
     p = Profile(name=a.name, one_liner=a.one_liner, site=a.site, audience=a.audience,
                 competitors=split(a.competitors), tech=split(a.tech))
-    rep = run(p, a.id, provider=a.provider, n_queries=a.queries)
+    rep = run(p, a.id, provider=a.provider, n_queries=a.queries,
+              objective=not a.no_objective, extract=not a.no_extract)
     print(json.dumps(rep["stats"], indent=1))
     for n in rep["narratives"][:15]:
         print(f"  #{n['id']:>2} [{n['size']:>3}] {n['momentum']:>7} {n['stance'] or '':>8}  {n['label']}")
-    for o in rep.get("opportunities", []):
-        print(f"  * {o['type']}: {o['title']}  ({o['smoke_test']['price_cents']/100:.0f} {o['smoke_test']['currency']})")
+    for o in rep.get("insights", []):
+        print(f"  * [{o['kind']}] {o['title']}")
     print(f"report: data/reports/{rep['id']}/report.json")
 
 

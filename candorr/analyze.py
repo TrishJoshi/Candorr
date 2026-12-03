@@ -20,7 +20,9 @@ from pydantic import BaseModel
 
 from candorr import config, llm
 from candorr.collect import collect
-from candorr.insights import opportunities
+from candorr.enrich import enrich
+from candorr.insights import insights
+from candorr.prompts import idea_of, objective_for
 from candorr.mentions import to_mentions
 from candorr.queries import Profile, generate
 from candorr.sources import Doc, Query, get_source
@@ -77,18 +79,25 @@ def _load(dirp, name):
 
 def run(profile: Profile, report_id: str | None = None,
         progress: Callable[[str, float], None] = lambda m, p: print(f"[{p:4.0%}] {m}"),
-        provider: str | None = None, n_queries: int = 30) -> dict:
+        provider: str | None = None, n_queries: int = 30,
+        objective: bool | None = None, extract: bool | None = None) -> dict:
     report_id = report_id or uuid.uuid4().hex[:10]
     d = config.DATA / "reports" / report_id
     d.mkdir(parents=True, exist_ok=True)
     _save(d, "profile.json", profile.model_dump())
     t0 = time.time()
     source = get_source(provider)
+    objective = config.SEARCH_OBJECTIVE if objective is None else objective
+    extract = config.EXTRACT_PAGES if extract is None else extract
 
     # 1. queries
     if (qs := _load(d, "queries.json")) is None:
         progress("Planning searches", 0.02)
         queries = generate(profile, n_queries)
+        if objective:
+            obj = objective_for(idea_of(profile))
+            for q in queries:
+                q.objective = obj
         _save(d, "queries.json", [q.model_dump() for q in queries])
     else:
         queries = [Query(**q) for q in qs]
@@ -97,6 +106,9 @@ def run(profile: Profile, report_id: str | None = None,
     if (raw := _load(d, "docs.json")) is None:
         progress(f"Searching the web and social ({len(queries)} queries via {source.name})", 0.08)
         docs = collect(source, queries)
+        if extract:
+            progress(f"Reading {len(docs)} pages (engagement, date, location)", 0.2)
+            enrich(source, docs)
         _save(d, "docs.json", [x.model_dump() for x in docs])
     else:
         docs = [Doc(**x) for x in raw]
@@ -123,17 +135,20 @@ def run(profile: Profile, report_id: str | None = None,
 
     # 5. enrichment
     progress(f"Describing {len(result.narratives)} narratives", 0.65)
-    report = _build(profile, result, xy, report_id, source.name)
-    progress(f"Finding opportunities across {len(report['narratives'])} narratives", 0.85)
-    report["opportunities"] = opportunities(profile, report)
+    report = _build(profile, result, xy, report_id, source.name,
+                    objective_used=any(q.objective for q in queries))
+    progress(f"Generating insights across {len(report['narratives'])} narratives", 0.85)
+    report["insights"] = insights(profile, report)
     report["stats"]["seconds"] = round(time.time() - t0, 1)
     _save(d, "report.json", report)
     progress("Done", 1.0)
     return report
 
 
-def _build(profile: Profile, result, xy: np.ndarray, report_id: str, provider: str) -> dict:
+def _build(profile: Profile, result, xy: np.ndarray, report_id: str, provider: str,
+           objective_used: bool = False) -> dict:
     comments: list[Comment] = result.comments
+    extracted = sum(1 for c in comments if getattr(c, "extracted", False))
     by_id = {c.comment_id: c for c in comments}
     now = time.time()
     dated = [e for c in comments if (e := _epoch(getattr(c, "published_at", None)))]
@@ -171,6 +186,8 @@ def _build(profile: Profile, result, xy: np.ndarray, report_id: str, provider: s
         lens = Counter(getattr(m, "lens", "tech") for m in ms)
         ents = Counter(getattr(m, "entity", "") for m in ms)
         plats = Counter(getattr(m, "platform", "web") for m in ms)
+        eng = sum(getattr(m, "engagement_total", 0) or 0 for m in ms)
+        locs = Counter(l for m in ms if (l := getattr(m, "location", None)))
         narratives.append({
             "id": ns.narrative_id, "topic_id": ns.topic_id,
             "label": c.label if c else ns.label, "summary": c.summary if c else None,
@@ -179,11 +196,13 @@ def _build(profile: Profile, result, xy: np.ndarray, report_id: str, provider: s
             "lens_mix": {k: round(v / len(ms), 3) for k, v in lens.items()},
             "entities": [{"name": k, "count": v} for k, v in ents.most_common(5) if k],
             "platforms": dict(plats),
+            "engagement": eng, "locations": [{"name": k, "count": v} for k, v in locs.most_common(5)],
             "momentum": momentum, "recent_mentions": recent, "dated_mentions": len(eps),
             "first_seen": min(eps) if eps else None, "last_seen": max(eps) if eps else None,
             "keywords": [k.word for k in ns.keywords[:12]],
             "quotes": [{"text": by_id[i].text[:400], "url": getattr(by_id[i], "url", None),
                         "platform": getattr(by_id[i], "platform", None),
+                        "engagement": getattr(by_id[i], "engagement", None),
                         "published_at": getattr(by_id[i], "published_at", None)}
                        for i in ns.representative_comment_ids[:5]],
         })
@@ -210,13 +229,19 @@ def _build(profile: Profile, result, xy: np.ndarray, report_id: str, provider: s
                "topic_id": c.topic_id, "lens": getattr(c, "lens", None), "entity": getattr(c, "entity", None),
                "platform": getattr(c, "platform", None), "url": getattr(c, "url", None),
                "title": getattr(c, "title", "")[:160], "domain": c.author,
+               "engagement": getattr(c, "engagement", None), "engagement_total": getattr(c, "engagement_total", 0),
+               "location": getattr(c, "location", None),
                "text": c.text[:240], "published_at": getattr(c, "published_at", None)}
               for c, (x, y) in zip(comments, xy)]
     return {
         "id": report_id, "company": json.loads(Profile.model_validate(profile).model_dump_json()),
         "provider": provider, "embedding": config.EMBEDDING_BACKEND,
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "stats": {"mentions": len(comments), "clustered": clustered,
+        "pipeline": {"search_objective": objective_used, "page_extraction": extracted > 0},
+        "stats": {"mentions": len(comments), "extracted": extracted,
+                  "with_engagement": sum(1 for c in comments if getattr(c, "engagement_total", 0)),
+                  "with_location": sum(1 for c in comments if getattr(c, "location", None)),
+                  "dated": len(dated), "clustered": clustered,
                   "noise_pct": round(100 * (1 - clustered / max(len(comments), 1)), 1),
                   "narratives": len(narratives), "topics": len(topics),
                   "platforms": dict(Counter(getattr(c, "platform", "web") for c in comments)),
