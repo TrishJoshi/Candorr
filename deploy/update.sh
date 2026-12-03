@@ -8,6 +8,7 @@ export UV_PYTHON_INSTALL_DIR=/opt/candorr/python UV_CACHE_DIR=/opt/candorr/uv-ca
 uv pip install -q -p "$VENV" -r "$APP/requirements.txt"
 systemctl daemon-reload
 systemctl restart candorr
+bash "$APP/deploy/nginx-select.sh"
 for i in $(seq 1 60); do
   if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then
     echo "OK $(git -C "$APP" log -1 --format='%h %s')"; exit 0

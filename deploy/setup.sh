@@ -25,9 +25,7 @@ systemctl link "$APP/deploy/candorr.service"
 systemctl daemon-reload
 systemctl enable candorr >/dev/null
 
-ln -sf "$APP/deploy/nginx-candorr.conf" /etc/nginx/sites-enabled/candorr
-rm -f /etc/nginx/sites-enabled/default
-nginx -t -q && systemctl reload nginx
+bash "$APP/deploy/nginx-select.sh"
 
 [ -f "$APP/.env" ] || echo "WARNING: $APP/.env is missing; run deploy/deploy.sh --env from your machine"
 bash "$APP/deploy/update.sh"
