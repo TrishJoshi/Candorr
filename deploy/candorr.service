@@ -10,7 +10,7 @@ WorkingDirectory=/opt/candorr/app
 EnvironmentFile=/opt/candorr/app/.env
 Environment=PYTHONPATH=/opt/candorr/app HOME=/opt/candorr/home
 # --workers 1: report jobs and Keenable rate limiting live in-process
-ExecStart=/opt/candorr/venv/bin/uvicorn candorr.api:app --host 127.0.0.1 --port 8000 --workers 1
+ExecStart=/opt/candorr/venv/bin/uvicorn candorr.api:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=on-failure
 RestartSec=3
 
