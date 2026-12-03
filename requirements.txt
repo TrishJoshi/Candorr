@@ -1,0 +1,15 @@
+pydantic>=2.7
+numpy>=1.26
+python-dotenv>=1.0
+httpx>=0.27          # Keenable, context.dev, Gemini REST
+anthropic>=0.80      # Claude labels, queries, insights
+umap-learn>=0.5.6
+hdbscan>=0.8.40
+scikit-learn>=1.4
+tenacity>=8.2
+fastapi
+uvicorn[standard]
+pytest>=8.0
+# Local embeddings (EMBEDDING_BACKEND=local). Install CPU torch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers>=3.0
