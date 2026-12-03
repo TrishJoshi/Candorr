@@ -49,31 +49,32 @@ def create(p: Profile) -> dict:
     return _jobs[rid]
 
 
+def _report_path(rid: str):
+    """data/reports/<id>/report.json, or the committed snapshot in demo/<id>.json."""
+    if not rid.replace("-", "").isalnum():
+        raise HTTPException(404, "unknown report")
+    p = config.DATA / "reports" / rid / "report.json"
+    if p.exists():
+        return p
+    d = config.ROOT / "demo" / f"{rid}.json"
+    return d if d.exists() else None
+
+
 @app.get("/api/reports/{rid}/status")
 def status(rid: str) -> dict:
     if rid in _jobs:
         return _jobs[rid]
-    if (config.DATA / "reports" / rid / "report.json").exists():
+    if _report_path(rid):
         return {"id": rid, "status": "done", "progress": 1.0}
     raise HTTPException(404, "unknown report")
 
 
 @app.get("/api/reports/{rid}")
 def report(rid: str) -> dict:
-    p = config.DATA / "reports" / rid / "report.json"
-    if not p.exists():
+    p = _report_path(rid)
+    if not p:
         raise HTTPException(404, "report not ready")
     return json.loads(p.read_text(encoding="utf-8"))
-
-
-@app.get("/api/reports")
-def list_reports() -> list[dict]:
-    out = []
-    for d in sorted((config.DATA / "reports").glob("*/report.json"), key=lambda p: -p.stat().st_mtime):
-        r = json.loads(d.read_text(encoding="utf-8"))
-        out.append({"id": r["id"], "company": r["company"]["name"], "generated_at": r["generated_at"],
-                    "stats": r["stats"]})
-    return out
 
 
 class _Infer(BaseModel):
