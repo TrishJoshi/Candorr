@@ -75,12 +75,21 @@ const COPY={startup:{h:'Know what the market is saying about you',p:"Paste your 
   topic:{h:'See how any story is told across the internet',p:'Enter a topic. Candor finds the competing narratives, tracks how each one grows, and shows where it spreads.',ph:'e.g. AI coding agents, heat pumps, GLP-1',b:'Analyze'}};
 function setMode(m){MODE=m;document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===m));const c=COPY[m];$('#h1').textContent=c.h;$('#lede').textContent=c.p;$('#q').placeholder=c.ph;$('#gobtn').textContent=c.b;$('#pcard').hidden=true;$('#err').textContent='';renderChips()}
 $('#mode').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.v)};
-async function renderChips(){
-  let reps=[];try{reps=await api('/api/reports')}catch(e){}
-  const ex=MODE==='topic'?['AI coding agents','Social listening','Creator economy']:[];
-  $('#chips').innerHTML=reps.slice(0,6).map(r=>`<button class="chip" type="button" data-id="${esc(r.id)}">Open report: ${esc(r.company)}</button>`).join('')+ex.map(e=>`<button class="chip" type="button" data-t="${esc(e)}">${esc(e)}</button>`).join('');
+/* ---- past searches: this browser only (localStorage) ---- */
+const HKEY='candor-history';
+function hist(){try{const v=JSON.parse(localStorage.getItem(HKEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function remember(rep){try{const h=hist().filter(x=>x.id!==rep.id);
+  h.unshift({id:rep.id,name:rep.company.name,mode:rep.company.mode||'startup',at:Date.now(),sources:rep.stats.mentions,narratives:rep.stats.narratives});
+  localStorage.setItem(HKEY,JSON.stringify(h.slice(0,20)))}catch(e){}}
+function forget(id){try{localStorage.setItem(HKEY,JSON.stringify(hist().filter(x=>x.id!==id)))}catch(e){}}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function renderChips(){
+  const h=hist(),ex=MODE==='topic'?['AI coding agents','Social listening','Creator economy']:[];
+  const past=h.length?`<div class="hist"><p class="lbl">Your past searches</p>${h.slice(0,8).map(x=>`<span class="chip hc"><button type="button" data-id="${esc(x.id)}" title="${x.sources||'?'} sources · ${x.narratives||'?'} narratives">${x.mode==='topic'?'Topic: ':''}${esc(x.name)} <span class="sample">· ${ago(x.at)}</span></button><button type="button" class="hx" data-forget="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from history">✕</button></span>`).join('')}</div>`:'';
+  $('#chips').innerHTML=past+`<button class="chip" type="button" data-id="candor-demo">Sample report: Candor</button>`+ex.map(e=>`<button class="chip" type="button" data-t="${esc(e)}">${esc(e)}</button>`).join('');
 }
-$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.id)return openReport(b.dataset.id);$('#q').value=b.dataset.t;$('#sform').requestSubmit()};
+$('#chips').onclick=e=>{const f=e.target.closest('[data-forget]');if(f){forget(f.dataset.forget);return renderChips()}
+  const b=e.target.closest('[data-id],[data-t]');if(!b)return;if(b.dataset.id)return openReport(b.dataset.id);$('#q').value=b.dataset.t;$('#sform').requestSubmit()};
 let busy=false;
 $('#sform').onsubmit=async e=>{e.preventDefault();const v=$('#q').value.trim();$('#err').textContent='';
   if(!v){const b=$('.sbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}
@@ -113,7 +122,7 @@ new ResizeObserver(cloud).observe($('#v-search'));
 
 /* ================= screen 2 ================= */
 async function openReport(id){
-  try{const rep=await api('/api/reports/'+encodeURIComponent(id));S.data=adapt(rep)}catch(e){$('#err').textContent='Could not load report: '+e.message;return}
+  try{const rep=await api('/api/reports/'+encodeURIComponent(id));S.data=adapt(rep);if(id!=='candor-demo')remember(rep)}catch(e){$('#err').textContent='Could not load report: '+e.message;if(String(e.message).startsWith('404')||/not ready|unknown/.test(e.message))forget(id);renderChips();return}
   S.f={n:[],p:[],d0:null,d1:null};S.q='';S.page=25;$('#rq').value='';
   history.replaceState(null,'','?report='+encodeURIComponent(id)+'#results');
   route();
