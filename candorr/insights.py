@@ -56,12 +56,12 @@ def _subject(p: Profile) -> str:
 
 def insights(profile: Profile, report: dict, n: int = 7) -> list[dict]:
     rows = []
-    for n in report["narratives"][:25]:
-        rows.append({k: n.get(k) for k in ("id", "label", "summary", "stance", "signal", "size",
+    for nar in report["narratives"][:25]:
+        rows.append({k: nar.get(k) for k in ("id", "label", "summary", "stance", "signal", "size",
                                           "engagement", "lens_mix", "momentum")} |
-                    {"entities": [e["name"] for e in n["entities"]],
-                     "locations": [l["name"] for l in n.get("locations", [])[:3]],
-                     "quotes": [{"text": q["text"][:220], "url": q["url"]} for q in n["quotes"][:3]]})
+                    {"entities": [e["name"] for e in nar["entities"]],
+                     "locations": [l["name"] for l in nar.get("locations", [])[:3]],
+                     "quotes": [{"text": q["text"][:220], "url": q["url"]} for q in nar["quotes"][:3]]})
     n_range = f"exactly {n}" if n <= 3 else f"{max(3, n - 2)}-{n}"
     r = llm.ask(PROMPT.format(subject=_subject(profile), n_range=n_range,
                               narratives=json.dumps(rows, ensure_ascii=False, indent=1)),
