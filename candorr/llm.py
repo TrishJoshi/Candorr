@@ -59,7 +59,7 @@ def ask(prompt: str, schema: type[T], *, effort: str = "low", system: str | None
     for i in range(attempts):
         try:
             return _ask(prompt, schema, effort=effort, system=system, max_tokens=max_tokens)
-        except (anthropic.APIConnectionError, httpx_errors()) as e:
+        except (anthropic.APIConnectionError, *httpx_errors()) as e:
             logger.warning("Claude stream failed (attempt %d/%d): %s", i + 1, attempts, e)
             time.sleep(2 * (i + 1))
     return None
