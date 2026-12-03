@@ -34,7 +34,7 @@ RECENT_DAYS = 30
 
 
 def engine_config(n: int) -> SpatialEngineConfig:
-    """Small corpora (100-600 mentions): smaller clusters, 'eom' for broader narratives."""
+    """Corpora of ~400-1,200 mentions: cluster size scales with n; 'leaf' for fine-grained narratives."""
     return SpatialEngineConfig(
         embedding_backend=config.EMBEDDING_BACKEND,
         hdbscan_min_cluster_size=max(5, min(12, n // 100)),
