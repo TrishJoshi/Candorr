@@ -59,6 +59,6 @@ h2.sec{font-size:20px;margin:28px 0 0;font-weight:600}
 .plan{font-size:13px;color:var(--ink2);margin-top:4px}
 .plan a{color:var(--ink);font-weight:600}
 .pro{display:inline-block;background:var(--acc);color:var(--accInk);font-weight:700;font-size:12px;border-radius:6px;padding:0 7px;vertical-align:1px}
-.insc.up{border:1.5px dashed var(--ink3);background:var(--bg)}
-.insc.up p{-webkit-line-clamp:unset}
-.insc.up .go{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:0 16px}
+.insc.upc{border:1.5px dashed var(--ink3);background:var(--bg)}
+.insc.upc p{-webkit-line-clamp:unset}
+.insc.upc .go{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:0 16px}

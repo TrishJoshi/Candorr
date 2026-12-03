@@ -249,9 +249,9 @@ h2.sec{font-size:20px;margin:28px 0 0;font-weight:600}
 .plan{font-size:13px;color:var(--ink2);margin-top:4px}
 .plan a{color:var(--ink);font-weight:600}
 .pro{display:inline-block;background:var(--acc);color:var(--accInk);font-weight:700;font-size:12px;border-radius:6px;padding:0 7px;vertical-align:1px}
-.insc.up{border:1.5px dashed var(--ink3);background:var(--bg)}
-.insc.up p{-webkit-line-clamp:unset}
-.insc.up .go{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:0 16px}
+.insc.upc{border:1.5px dashed var(--ink3);background:var(--bg)}
+.insc.upc p{-webkit-line-clamp:unset}
+.insc.upc .go{display:inline-flex;align-items:center;text-decoration:none;min-height:40px;padding:0 16px}
 
 </style>
 </head>
@@ -345,7 +345,7 @@ const D=730;
 const dayDate=i=>{const d=new Date(today);d.setDate(d.getDate()-(D-1-i));return d};
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dlab=(i,y)=>{const d=dayDate(i);return MO[d.getMonth()]+' '+d.getDate()+(y?', '+d.getFullYear():'')};
-const noIds=s=>String(s??'').replace(/\b[Nn]arratives? \d+(?:\s*(?:,|and|&)\s*\d+)*\s*(\([^)]*\))?/g,'one narrative').replace(/\s*\((?:#\d+(?:,\s*)?)+\)/g,'').replace(/#(\d+)\b/g,'').replace(/\s+([.,;:])/g,'$1').replace(/\s{2,}/g,' ');
+const noIds=s=>String(s??'').replace(/\b[Nn]arratives? \d+(?:\s*(?:,|and|&)\s*\d+)*(?:\s*\([^)]*\))?/g,'one narrative').replace(/(^|[.!?]\s+)one narrative/g,(m,a)=>a+'One narrative').replace(/\s*\((?:#\d+(?:,\s*)?)+\)/g,'').replace(/#(\d+)\b/g,'').replace(/\s+([.,;:])/g,'$1').replace(/\s{2,}/g,' ');
 const fdate=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?'':MO[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear()};
 const alpha=(hex,a)=>{const h=hex.replace('#','');return`rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`};
 const api=async(path,opt)=>{const r=await fetch(path,opt);if(!r.ok){let m=r.status+'';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}return r.json()};
@@ -363,7 +363,7 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 
 /* ================= platforms ================= */
 const PKEYS=['x','instagram','youtube','tiktok','news','blogs','forums','web'];
-const PNAMES={x:'X',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',news:'News sites',blogs:'Blogs',forums:'Forums & reviews',web:'Company & other sites'};
+const PNAMES={x:'X',instagram:'Instagram',youtube:'YouTube',tiktok:'TikTok',news:'News sites',blogs:'Blogs',forums:'Forums & reviews',web:'Websites'};
 const PCOLS={x:'#7a7a74',instagram:'#c2408f',youtube:'#d42a2a',tiktok:'#00b8b0',news:'#9a7440',blogs:'#8a5cf0',forums:'#2e9e4f',web:'#3b6fe0'};
 const LENS={self:'You',competitor:'Competitors',tech:'Market & tech'};
 let PLAT=[],PK=[];
@@ -508,9 +508,9 @@ function renderInsights(){
     <b>${esc(noIds(o.title))}</b><p title="Click to expand">${esc(noIds(o.detail))}</p>
     <div class="ev">${o.narrative_ids.filter(i=>nar[i]).slice(0,3).map(i=>`<button data-n="${i}" title="Show this narrative">${esc(nar[i].label)}</button>`).join('')}</div></article>`).join('')+upsell();
 }
-function upsell(){const r=S.data.rep,t=PLAN.tiers;if(r.tier==='pro')return'';
-  if(PLAN.tier==='pro')return`<article class="insc up"><div class="tg"><span class="ty">Pro</span></div><b>This report was made on the free plan</b><p>Run it again as Pro for ${t.pro.queries} search prompts and up to ${t.pro.insights} insights.</p><div><button class="go" data-rerun>Re-run as Pro</button></div></article>`;
-  return`<article class="insc up"><div class="tg"><span class="ty">Pro</span><span>${price()} · CREEM</span></div><b>Get up to ${t.pro.insights} insights from ${t.pro.queries} search prompts</b><p>This free report used ${t.free.queries} search prompts and shows ${t.free.insights} insights. Pro applies to every report you run after upgrading.</p><div><a class="go" href="/api/pro/checkout">Upgrade with CREEM</a></div></article>`}
+function upsell(){const r=S.data.rep,t=PLAN.tiers;if(r.tier!=='free')return'';
+  if(PLAN.tier==='pro')return`<article class="insc upc"><div class="tg"><span class="ty">Pro</span></div><b>This report was made on the free plan</b><p>Run it again as Pro for ${t.pro.queries} search prompts and up to ${t.pro.insights} insights.</p><div><button class="go" data-rerun>Re-run as Pro</button></div></article>`;
+  return`<article class="insc upc"><div class="tg"><span class="ty">Pro</span><span>${price()} · CREEM</span></div><b>Get up to ${t.pro.insights} insights from ${t.pro.queries} search prompts</b><p>This free report used ${t.free.queries} search prompts and shows ${t.free.insights} insights. Pro applies to every report you run after upgrading.</p><div><a class="go" href="/api/pro/checkout">Upgrade with CREEM</a></div></article>`}
 $('#ins').onclick=e=>{if(e.target.closest('[data-rerun]')){const c=S.data.rep.company;history.replaceState(null,'','/#search');route();return start(c)}const n=e.target.closest('[data-n]');if(n)return focusNarrative(+n.dataset.n);const p=e.target.closest('.insc p');if(p)p.classList.toggle('open')};
 
 function renderKPIs(){
