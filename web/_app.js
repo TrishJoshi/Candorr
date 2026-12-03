@@ -85,7 +85,7 @@ function forget(id){try{localStorage.setItem(HKEY,JSON.stringify(hist().filter(x
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function renderChips(){
   const h=hist(),ex=MODE==='topic'?['AI coding agents','Social listening','Creator economy']:[];
-  const past=h.length?`<div class="hist"><p class="lbl">Your past searches</p>${h.slice(0,8).map(x=>`<span class="chip hc"><button type="button" data-id="${esc(x.id)}" title="${x.sources||'?'} sources · ${x.narratives||'?'} narratives">${x.mode==='topic'?'Topic: ':''}${esc(x.name)} <span class="sample">· ${ago(x.at)}</span></button><button type="button" class="hx" data-forget="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from history">✕</button></span>`).join('')}</div>`:'';
+  const past=h.length?`<div class="hist"><div class="lbl">Your past searches</div>${h.slice(0,8).map(x=>`<span class="chip hc"><button type="button" data-id="${esc(x.id)}" title="${x.sources||'?'} sources · ${x.narratives||'?'} narratives">${x.mode==='topic'?'Topic: ':''}${esc(x.name)} <span class="sample">· ${ago(x.at)}</span></button><button type="button" class="hx" data-forget="${esc(x.id)}" aria-label="Remove ${esc(x.name)} from history">✕</button></span>`).join('')}</div>`:'';
   $('#chips').innerHTML=past+`<button class="chip" type="button" data-id="candor-demo">Sample report: Candor</button>`+ex.map(e=>`<button class="chip" type="button" data-t="${esc(e)}">${esc(e)}</button>`).join('');
 }
 $('#chips').onclick=e=>{const f=e.target.closest('[data-forget]');if(f){forget(f.dataset.forget);return renderChips()}
