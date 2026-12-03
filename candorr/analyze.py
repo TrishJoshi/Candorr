@@ -80,7 +80,8 @@ def _load(dirp, name):
 def run(profile: Profile, report_id: str | None = None,
         progress: Callable[[str, float], None] = lambda m, p: print(f"[{p:4.0%}] {m}"),
         provider: str | None = None, n_queries: int = 30,
-        objective: bool | None = None, extract: bool | None = None) -> dict:
+        objective: bool | None = None, extract: bool | None = None,
+        n_insights: int = 7, tier: str | None = None) -> dict:
     report_id = report_id or uuid.uuid4().hex[:10]
     d = config.DATA / "reports" / report_id
     d.mkdir(parents=True, exist_ok=True)
@@ -138,7 +139,9 @@ def run(profile: Profile, report_id: str | None = None,
     report = _build(profile, result, xy, report_id, source.name,
                     objective_used=any(q.objective for q in queries))
     progress(f"Generating insights across {len(report['narratives'])} narratives", 0.85)
-    report["insights"] = insights(profile, report)
+    report["insights"] = insights(profile, report, n_insights)
+    report["tier"] = tier
+    report["limits"] = {"queries": n_queries, "insights": n_insights}
     report["stats"]["seconds"] = round(time.time() - t0, 1)
     _save(d, "report.json", report)
     progress("Done", 1.0)
